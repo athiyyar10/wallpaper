@@ -336,6 +336,16 @@ input.cek:focus-visible{outline:2px solid var(--biru);outline-offset:2px}
 .musik{grid-column:3;grid-row:4/7;gap:.7rem}
 .musik h2{margin:0}
 .musik-video{flex:1;min-height:0;width:100%;border-radius:1rem;overflow:hidden;background:var(--tinta);display:grid;place-items:center;color:var(--butter);font-size:1.6rem}
+.musik-video{position:relative}
+.daftar-lagu{position:absolute;inset:0;background:var(--krem);overflow-y:auto;padding:.4rem;display:flex;flex-direction:column;gap:.1rem;color:var(--tinta);font-size:1rem}
+.daftar-lagu[hidden]{display:none}
+.lagu{display:flex;gap:.6rem;align-items:center;text-align:left;padding:.4rem .6rem;border-radius:.7rem;font-size:.85rem;width:100%;flex:none}
+.lagu:hover{background:var(--butter)}
+.lagu.main{background:var(--langit);color:var(--biru);font-weight:500}
+.lagu .nomor{flex:none;width:1.6rem;text-align:right;color:var(--redup);font-size:.8rem}
+.lagu.main .nomor{color:var(--biru)}
+.lagu .jd{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musik-tombol .daftar.aktif{background:var(--biru);color:#fff}
 .musik-video iframe{width:100%;height:100%;border:0;display:block}
 .musik-kanan{flex:none;min-width:0;display:flex;flex-direction:column;gap:.5rem}
 .musik-kanan h2{margin:0}
@@ -547,13 +557,14 @@ input.cek:focus-visible{outline:2px solid var(--biru);outline-offset:2px}
 
   <section class="card musik" id="musik">
     <h2><i></i>Playlist</h2>
-    <div class="musik-video" id="musikVideo"><div id="ytPlayer">♪</div></div>
+    <div class="musik-video" id="musikVideo"><div id="ytPlayer">♪</div><div class="daftar-lagu" id="mDaftarLagu" hidden></div></div>
     <div class="musik-kanan">
       <div class="musik-judul" id="mJudul">♪ Paste a YouTube playlist link below</div>
       <div class="musik-tombol">
         <button type="button" id="mPrev" title="Previous" aria-label="Previous">⏮</button>
         <button type="button" class="utama" id="mPlay">▶ Play</button>
         <button type="button" id="mNext" title="Next" aria-label="Next">⏭</button>
+        <button type="button" class="daftar" id="mDaftar" title="Song list" aria-label="Song list">☰ List</button>
         <button type="button" class="acak" id="mAcak" title="Shuffle" aria-label="Shuffle">🔀</button>
       </div>
       <div class="musik-form">
@@ -1270,6 +1281,7 @@ function segarkanMusik(){
     if(d && d.title) setJudul(d.title);
     $('mPlay').textContent = ytPlayer.getPlayerState() === 1 ? '⏸ Pause' : '▶ Play';
   }catch(e){}
+  if(daftarBuka) gambarDaftar(false);
 }
 function muatPlaylist(id){
   if(!id){ setJudul('That doesn\'t look like a playlist link', true); return; }
@@ -1295,12 +1307,55 @@ function muatPlaylist(id){
     }
   });
 }
+
+// daftar lagu dalam playlist
+const judulCache = Simpan.ambil('judulLagu', {}); let daftarBuka = false, idxTampil = -2, idsTampil = '';
+function gambarDaftar(paksa){
+  const box = $('mDaftarLagu'); if(!ytSiap || !box) return;
+  let ids = []; try{ ids = ytPlayer.getPlaylist() || []; }catch(e){}
+  if(!ids.length){ box.innerHTML = '<div class="kosong">Playlist is still loading…</div>'; idsTampil = ''; return; }
+  const kunciIds = ids.join(',');
+  if(paksa || kunciIds !== idsTampil){
+    box.innerHTML = '';
+    ids.forEach((id, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lagu'; b.dataset.id = id;
+      const no = document.createElement('span'); no.className = 'nomor'; no.textContent = i + 1;
+      const jd = document.createElement('span'); jd.className = 'jd'; jd.textContent = judulCache[id] || ('Song ' + (i + 1));
+      b.append(no, jd); b.onclick = () => { ytPlayer.playVideoAt(i); };
+      box.appendChild(b);
+    });
+    idsTampil = kunciIds; idxTampil = -2; ambilJudul(ids);
+  }
+  let idx = -1; try{ idx = ytPlayer.getPlaylistIndex(); }catch(e){}
+  box.querySelectorAll('.lagu').forEach((el, i) => el.classList.toggle('main', i === idx));
+  if(idx !== idxTampil){ idxTampil = idx; const a = box.querySelector('.lagu.main'); if(a) a.scrollIntoView({block: 'nearest'}); }
+}
+async function ambilJudul(ids){
+  const antre = ids.filter(id => !judulCache[id]); let gagal = 0;
+  async function kerja(){
+    while(antre.length){
+      const id = antre.shift();
+      try{
+        const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+        if(!r.ok) throw new Error(r.status);
+        const d = await r.json(); judulCache[id] = d.title;
+        const el = document.querySelector('.lagu[data-id="' + id + '"] .jd'); if(el) el.textContent = d.title;
+      }catch(e){ gagal++; }
+    }
+  }
+  await Promise.all([kerja(), kerja(), kerja(), kerja()]);
+  Simpan.tulis('judulLagu', judulCache);
+}
+$('mDaftar').onclick = () => {
+  daftarBuka = !daftarBuka; $('mDaftarLagu').hidden = !daftarBuka; $('mDaftar').classList.toggle('aktif', daftarBuka);
+  if(daftarBuka) gambarDaftar(true);
+};
 $('mMuat').onclick = () => muatPlaylist(ambilIdPlaylist($('mLink').value));
 $('mLink').addEventListener('keydown', e => { if(e.key === 'Enter') $('mMuat').click(); });
 $('mPlay').onclick = () => { if(!ytSiap) return; ytPlayer.getPlayerState() === 1 ? ytPlayer.pauseVideo() : ytPlayer.playVideo(); };
 $('mPrev').onclick = () => { if(ytSiap) ytPlayer.previousVideo(); };
 $('mNext').onclick = () => { if(ytSiap) ytPlayer.nextVideo(); };
-$('mAcak').onclick = () => { ytAcak = !ytAcak; Simpan.tulis('musikAcak', ytAcak); $('mAcak').classList.toggle('aktif', ytAcak); if(ytSiap) ytPlayer.setShuffle(ytAcak); };
+$('mAcak').onclick = () => { ytAcak = !ytAcak; Simpan.tulis('musikAcak', ytAcak); $('mAcak').classList.toggle('aktif', ytAcak); if(ytSiap){ ytPlayer.setShuffle(ytAcak); setTimeout(() => { if(daftarBuka) gambarDaftar(true); }, 800); } };
 $('mAcak').classList.toggle('aktif', ytAcak);
 { const id = Simpan.ambil('musikPlaylist', ''); if(id){ $('mLink').value = id; muatPlaylist(id); } }
 
