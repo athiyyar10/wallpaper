@@ -317,28 +317,44 @@ input.cek:focus-visible{outline:2px solid var(--biru);outline-offset:2px}
 .titik-sesi span{margin-left:.3rem}
 
 
+/* pomodoro ringkas (kolom tengah bawah) */
+.pomo{grid-column:2;grid-row:6/7;padding:.6rem 1rem}
+@media (min-width:901px){
+  .pomo{display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:auto auto auto;align-content:center;align-items:center;column-gap:.9rem;row-gap:.3rem}
+  .pomo h2,.status-pomo,.titik-sesi{display:none}
+  .pomo-isi,.pomo-kanan{display:contents}
+  .panggung{grid-column:1;grid-row:1/4;width:4.8rem}
+  .waktu-pomo{grid-column:2;grid-row:1;font-size:clamp(1.8rem,2.4vw,3rem)}
+  .chips{grid-column:3;grid-row:1;justify-content:flex-end;flex-wrap:nowrap}
+  .chip{padding:.2rem .6rem;font-size:.75rem;white-space:nowrap}
+  .bar{grid-column:2/4;grid-row:2}
+  .tombol{grid-column:2/4;grid-row:3}
+  .tombol button{padding:.3rem .6rem;font-size:.85rem}
+}
+
 /* playlist musik (YouTube) */
-.musik{grid-column:2;grid-row:6/7;flex-direction:row;align-items:center;gap:.9rem;padding:.6rem 1rem}
-.musik-video{flex:none;height:100%;aspect-ratio:16/9;border-radius:.9rem;overflow:hidden;background:var(--tinta);display:grid;place-items:center;color:var(--butter);font-size:1.6rem}
+.musik{grid-column:3;grid-row:4/7;gap:.7rem}
+.musik h2{margin:0}
+.musik-video{flex:1;min-height:0;width:100%;border-radius:1rem;overflow:hidden;background:var(--tinta);display:grid;place-items:center;color:var(--butter);font-size:1.6rem}
 .musik-video iframe{width:100%;height:100%;border:0;display:block}
-.musik-kanan{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.3rem}
+.musik-kanan{flex:none;min-width:0;display:flex;flex-direction:column;gap:.5rem}
 .musik-kanan h2{margin:0}
 .musik-judul{font-weight:500;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tinta)}
 .musik-judul.galat{color:#D63C45}
 .musik-tombol{display:flex;gap:.4rem;align-items:center}
-.musik-tombol button{border-radius:1rem;padding:.2rem .7rem;font-size:.9rem;font-weight:500;background:var(--langit);color:var(--biru)}
+.musik-tombol button{border-radius:1rem;padding:.4rem .9rem;font-size:.95rem;font-weight:500;background:var(--langit);color:var(--biru)}
 .musik-tombol button:hover{background:#BCD0EC}
 .musik-tombol .utama{background:var(--biru);color:#fff;min-width:4.6rem}
 .musik-tombol .utama:hover{background:var(--biru);filter:brightness(1.1)}
 .musik-tombol .acak.aktif{background:var(--biru);color:#fff}
 .musik-form{display:flex;gap:.4rem}
-.musik-form input{padding:.3rem .8rem;font-size:.85rem}
-.musik-form .btn{padding:.2rem .9rem;font-size:.85rem}
+.musik-form input{padding:.5rem .9rem;font-size:.9rem}
+.musik-form .btn{padding:.4rem 1.1rem;font-size:.9rem}
 
 @media (max-width:900px){
   .stage{grid-template-columns:1fr;grid-template-rows:none;overflow-y:auto}
   .kolom-kiri,.hero,.notes,.rak,.pomo,.musik{grid-column:1;grid-row:auto}
-  .musik{min-height:8rem}
+  .musik{min-height:18rem}
 }
 @media (prefers-reduced-motion:reduce){.kedip,.gantung.ayun,input.tulip:checked,.pomo .tomat,.pomo .bayang,.pomo .zzz,.rubah *,.zzr,.hati,.buku-terbuka .halaman,input.cek:checked{animation:none!important}}
 </style>
@@ -530,6 +546,7 @@ input.cek:focus-visible{outline:2px solid var(--biru);outline-offset:2px}
   </section>
 
   <section class="card musik" id="musik">
+    <h2><i></i>Playlist</h2>
     <div class="musik-video" id="musikVideo"><div id="ytPlayer">♪</div></div>
     <div class="musik-kanan">
       <div class="musik-judul" id="mJudul">♪ Paste a YouTube playlist link below</div>
