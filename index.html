@@ -127,6 +127,8 @@ li:hover .hapus,li .hapus:focus{opacity:1}
 .tambah{display:flex;gap:.5rem;margin-bottom:.4rem}
 .tambah input{background:#EEF3FB}
 .notes li{border-bottom:2px solid #DCE6F4;padding:.4rem .2rem}
+.tugas-isi{flex:1;min-width:0;display:flex;flex-direction:column;gap:.1rem}
+.tugas-tgl{font-size:.72rem;color:var(--redup);line-height:1.2}
 .notes li .hapus{opacity:.4}
 .notes li:hover .hapus{opacity:1}
 input.tulip{appearance:none;-webkit-appearance:none;width:1.8rem;height:1.8rem;flex:none;padding:0;border:0;border-radius:0;
@@ -718,18 +720,25 @@ $('agJam').addEventListener('input', e => Simpan.tulis('draftAgJam', e.target.va
 
 // Tugas
 let tugas = Simpan.ambil('tugas', []);
+function tglTugas(ms){
+  return new Date(ms).toLocaleDateString('en-US', {day: 'numeric', month: 'short', year: 'numeric'});
+}
 function gambarTugas(){
   const ul = $('daftar'); ul.innerHTML = '';
   if(!tugas.length){ ul.innerHTML = '<li class="kosong" style="border:0">No tasks yet. Add your first one!</li>'; }
-  tugas.forEach((t,i) => {
+  // belum selesai di atas, yang sudah dicentang di bawah; urutan dalam tiap kelompok tetap sesuai waktu dibuat
+  const urut = [...tugas.filter(t => !t.selesai), ...tugas.filter(t => t.selesai)];
+  urut.forEach(t => {
     const li = document.createElement('li'); if(t.selesai) li.className = 'selesai';
     const lb = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'tulip'; cb.checked = t.selesai; cb.title = 'Mark as done';
     cb.onchange = () => { t.selesai = cb.checked; Simpan.tulis('tugas', tugas); gambarTugas(); };
-    const sp = document.createElement('span'); sp.textContent = t.teks;
-    lb.append(cb, sp);
+    const isi = document.createElement('div'); isi.className = 'tugas-isi';
+    const sp = document.createElement('span'); sp.textContent = t.teks; isi.appendChild(sp);
+    if(t.dibuat){ const tg = document.createElement('div'); tg.className = 'tugas-tgl'; tg.textContent = 'Added ' + tglTugas(t.dibuat); isi.appendChild(tg); }
+    lb.append(cb, isi);
     const hp = document.createElement('button'); hp.className = 'hapus'; hp.textContent = '✕'; hp.title = 'Delete task';
-    hp.onclick = () => { tugas.splice(i,1); Simpan.tulis('tugas', tugas); gambarTugas(); };
+    hp.onclick = () => { tugas.splice(tugas.indexOf(t), 1); Simpan.tulis('tugas', tugas); gambarTugas(); };
     li.append(lb, hp); ul.appendChild(li);
   });
   const selesai = tugas.filter(t => t.selesai).length;
@@ -738,7 +747,7 @@ function gambarTugas(){
 }
 function tambahTugas(){
   const v = $('tugasBaru').value.trim(); if(!v) return;
-  tugas.push({teks:v, selesai:false}); Simpan.tulis('tugas', tugas);
+  tugas.push({teks:v, selesai:false, dibuat:Date.now()}); Simpan.tulis('tugas', tugas);
   $('tugasBaru').value = ''; Simpan.tulis('draftTugas', ''); gambarTugas();
 }
 $('btnTambah').onclick = tambahTugas;
